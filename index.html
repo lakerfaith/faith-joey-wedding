@@ -1209,12 +1209,30 @@ var ALTS = ["Joey proposing to Faith in front of a wall of blue hydrangeas", "Fa
   function w() { return track.querySelector(".sl").getBoundingClientRect().width; }
   function cur() { return Math.round(track.scrollLeft / w()); }
   function maxI() { return Math.round((track.scrollWidth - track.clientWidth) / w()); }
-  function go(k) { var m = maxI(); if (k > m) k = 0; if (k < 0) k = m; track.scrollTo({ left: k * w(), behavior: "smooth" }); }
+  var raf = 0;
+  function glide(to) {
+    cancelAnimationFrame(raf);
+    var from = track.scrollLeft, dist = to - from;
+    if (Math.abs(dist) < 2) return;
+    var dur = Math.min(950, 620 + Math.abs(dist) / w() * 55), t0 = 0;
+    track.style.scrollSnapType = "none";
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur), e = 0.5 - Math.cos(Math.PI * p) / 2;
+      track.scrollLeft = from + dist * e;
+      if (p < 1) raf = requestAnimationFrame(step);
+      else { track.scrollLeft = to; track.style.scrollSnapType = ""; }
+    }
+    raf = requestAnimationFrame(step);
+  }
+  function stopGlide() { cancelAnimationFrame(raf); track.style.scrollSnapType = ""; }
+  function go(k) { var m = maxI(); if (k > m) k = 0; if (k < 0) k = m; glide(k * w()); }
   track.addEventListener("scroll", function () { var c = cur(); for (var d = 0; d < dt.length; d++) dt[d].classList.toggle("on", d === c); }, { passive: true });
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function auto() { clearInterval(timer); if (!still) timer = setInterval(function () { go(cur() + 1); }, 5200); }
   function pause() { clearInterval(timer); clearTimeout(resumeT); resumeT = setTimeout(auto, 9000); }
   ["touchstart", "pointerdown", "wheel"].forEach(function (e) { track.addEventListener(e, pause, { passive: true }); });
+  ["touchstart", "wheel"].forEach(function (e) { track.addEventListener(e, stopGlide, { passive: true }); });
   document.getElementById("hPrev").addEventListener("click", function () { pause(); go(cur() - 1); });
   document.getElementById("hNext").addEventListener("click", function () { pause(); go(cur() + 1); });
   document.addEventListener("keydown", function (e) { if (!document.body.classList.contains("opened")) return; var r = track.getBoundingClientRect(); if (r.bottom < 0) return; if (e.key === "ArrowRight") { pause(); go(cur() + 1); } if (e.key === "ArrowLeft") { pause(); go(cur() - 1); } });
@@ -1765,4 +1783,16 @@ section.block.evs{background-color:#677659!important;background-image:none!impor
 </style>
 </body>
 </html>
+<style id="tweak2">
+/* tighter gap between "Our Story" and the storefront sketch */
+#story .st{margin-bottom:6px!important}
+.story .st + .chap{padding-top:6px!important}
+.story .fss{margin-top:0!important}
+/* condensed hero text so more of the photo shows */
+.hero2 .htext{top:3.5%!important}
+.hero2 .htext h1{font-size:clamp(2.7rem,11.5vw,4.6rem)!important;margin:0 0 2px!important;line-height:1!important}
+.hero2 .htext .hc{font-size:.68rem!important;letter-spacing:.26em!important}
+.hero2 .htext .hsub{font-size:1.02rem!important;margin-top:4px!important}
+.hero2::before{background:linear-gradient(#2a1a13c0,#2a1a1366 14%,#2a1a1300 30%,#2a1a1300 80%,#2a1a1366)!important}
+</style>
 </body></html>
